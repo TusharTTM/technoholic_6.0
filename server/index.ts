@@ -1,23 +1,23 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { config, COMPETITIONS } from './config.ts';
+import { config, COMPETITIONS } from './config';
 import {
   authenticateUser,
   AuthenticatedRequest,
   createUser,
   requireAuth,
   signAuthToken,
-} from './auth.ts';
+} from './auth';
 import {
   validateEmail,
   validateFullName,
   validateRegistrationInput,
-} from './validation.ts';
+} from './validation';
 import {
   getRegistrationByUserId,
   saveRegistrationToExcel,
-} from './excelService.ts';
+} from './excelService';
 import ExcelJS from 'exceljs';
 
 const app = express();

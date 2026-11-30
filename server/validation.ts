@@ -1,4 +1,4 @@
-import { COMPETITIONS, CompetitionName, config } from './config.ts';
+import { COMPETITIONS, CompetitionName, config } from './config';
 
 export interface TeamMemberInput {
   fullName: string;

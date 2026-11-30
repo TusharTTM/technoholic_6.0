@@ -2,8 +2,8 @@ import ExcelJS from 'exceljs';
 import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
-import { config, CompetitionName } from './config.ts';
-import { TeamMemberInput } from './validation.ts';
+import { config, CompetitionName } from './config';
+import { TeamMemberInput } from './validation';
 
 export interface StoredRegistration {
   registrationId: string;
