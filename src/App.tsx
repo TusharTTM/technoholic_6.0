@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, LogOut, Loader2 } from 'lucide-react';
+import { Cpu, LogOut, Loader2, FileSpreadsheet } from 'lucide-react';
 import { Registration, User } from './types.ts';
 import { AuthView } from './components/AuthView.tsx';
 import { RegistrationForm } from './components/RegistrationForm.tsx';
@@ -79,21 +79,32 @@ export function App() {
             </div>
           </div>
 
-          {user && (
-            <div className="flex items-center gap-3">
-              <div className="hidden sm:block text-right">
-                <div className="text-xs font-medium text-white">{user.fullName}</div>
-                <div className="text-[11px] text-slate-400">{user.email}</div>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:border-slate-700 transition-all"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Log Out</span>
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+            <a
+              href="/api/organizer/workbook"
+              download="technoholic_registrations.xlsx"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition-all"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Download Excel</span>
+            </a>
+
+            {user && (
+              <>
+                <div className="hidden sm:block text-right">
+                  <div className="text-xs font-medium text-white">{user.fullName}</div>
+                  <div className="text-[11px] text-slate-400">{user.email}</div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:border-slate-700 transition-all"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Log Out</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
