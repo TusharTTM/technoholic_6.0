@@ -749,16 +749,42 @@ async function getAllSubmissions() {
   });
 }
 
+// server/security.ts
+var import_crypto3 = __toESM(require("crypto"), 1);
+function timingSafeEqualString(a, b) {
+  const aBuf = Buffer.from(String(a));
+  const bBuf = Buffer.from(String(b));
+  if (aBuf.length !== bBuf.length) {
+    import_crypto3.default.timingSafeEqual(aBuf, aBuf);
+    return false;
+  }
+  return import_crypto3.default.timingSafeEqual(aBuf, bBuf);
+}
+function isValidOrganizerKey(headerValue) {
+  if (typeof headerValue !== "string" || headerValue.length === 0) return false;
+  return timingSafeEqualString(headerValue, config.organizerKey);
+}
+function applySecurityHeaders(_req, res, next) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Cache-Control", "no-store");
+  next();
+}
+
 // server/index.ts
 var import_exceljs2 = __toESM(require("exceljs"), 1);
 var app = (0, import_express.default)();
+app.disable("x-powered-by");
+app.use(applySecurityHeaders);
 app.use(
   (0, import_cors.default)({
     origin: true,
     credentials: true
   })
 );
-app.use(import_express.default.json());
+app.use(import_express.default.json({ limit: "100kb" }));
 app.use((0, import_cookie_parser.default)());
 var COOKIE_OPTIONS = {
   httpOnly: true,
@@ -846,7 +872,7 @@ app.get(
       });
     } catch (err) {
       console.error("Failed to fetch registrations:", err);
-      res.status(500).json({ error: "Failed to retrieve registrations from Excel." });
+      res.status(500).json({ error: "Failed to retrieve your registrations. Please try again." });
     }
   }
 );
@@ -869,23 +895,22 @@ app.post(
       });
       if (result.error || !result.registration) {
         res.status(result.statusCode || 500).json({
-          error: result.error || "Failed to save registration to Excel.",
+          error: result.error || "Failed to save your registration. Please try again.",
           events: result.events
         });
         return;
       }
       res.status(201).json({ registration: result.registration });
     } catch (err) {
-      console.error("Excel save error:", err);
+      console.error("Registration save error:", err);
       res.status(500).json({
-        error: "Failed to save registration to the centralized Excel workbook. Please try again."
+        error: "Failed to save your registration. Please try again."
       });
     }
   }
 );
 app.get("/api/organizer/data", async (req, res) => {
-  const key = req.query.key || req.headers["x-organizer-key"];
-  if (key !== config.organizerKey) {
+  if (!isValidOrganizerKey(req.headers["x-organizer-key"])) {
     res.status(403).json({ error: "Invalid organizer key." });
     return;
   }
@@ -928,8 +953,7 @@ app.get("/api/organizer/data", async (req, res) => {
   }
 });
 app.get("/api/organizer/workbook", async (req, res) => {
-  const key = req.query.key || req.headers["x-organizer-key"];
-  if (key !== config.organizerKey) {
+  if (!isValidOrganizerKey(req.headers["x-organizer-key"])) {
     res.status(403).json({ error: "Unauthorized. Valid organizer key required." });
     return;
   }
@@ -940,6 +964,12 @@ app.get("/api/organizer/workbook", async (req, res) => {
   }
 });
 if (!process.env.VERCEL) {
+  if (config.jwtSecret === "technoholic-6-0-dev-secret-key") {
+    console.warn("[security] WARNING: JWT_SECRET is not set \u2014 using the built-in development secret. Set JWT_SECRET before deploying.");
+  }
+  if (!process.env.ORGANIZER_KEY) {
+    console.warn("[security] WARNING: ORGANIZER_KEY is not set \u2014 using the built-in development organizer key. Set ORGANIZER_KEY before deploying.");
+  }
   app.listen(config.port, "0.0.0.0", () => {
     console.log(`Technoholic 6.0 API server listening on http://0.0.0.0:${config.port}`);
   });

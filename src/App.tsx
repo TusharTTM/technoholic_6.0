@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Cpu, LogOut, Loader2, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { COMPETITIONS, Registration, User } from './types.ts';
 import { AuthView } from './components/AuthView.tsx';
 import { RegistrationForm } from './components/RegistrationForm.tsx';
 import { ConfirmationView } from './components/ConfirmationView.tsx';
-import { OrganizerView } from './components/OrganizerView.tsx';
+
+const OrganizerView = lazy(() =>
+  import('./components/OrganizerView.tsx').then((m) => ({ default: m.OrganizerView }))
+);
 
 const ALL_EVENT_IDS = COMPETITIONS.map((comp) => comp.id as string);
 
@@ -95,7 +98,7 @@ export function App() {
       <header className="sticky top-0 z-30 border-b border-zinc-800 bg-black/90 backdrop-blur-xl">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-white text-black flex items-center justify-center shadow-sm">
+            <div className="h-9 w-9 rounded-xl bg-white text-black flex items-center justify-center shadow-sm animate-float">
               <Cpu className="w-5 h-5" />
             </div>
             <div>
@@ -128,32 +131,43 @@ export function App() {
 
       <main className="flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 py-10 flex flex-col items-center justify-center">
         {window.location.pathname === '/organizer' ? (
-          <OrganizerView />
+          <Suspense
+            fallback={
+              <div className="flex flex-col items-center gap-3 text-zinc-400 animate-fade-in">
+                <Loader2 className="w-7 h-7 animate-spin text-white" />
+                <span className="text-sm">Loading organizer tools...</span>
+              </div>
+            }
+          >
+            <OrganizerView />
+          </Suspense>
         ) : loading ? (
-          <div className="flex flex-col items-center gap-3 text-zinc-400">
+          <div className="flex flex-col items-center gap-3 text-zinc-400 animate-fade-in">
             <Loader2 className="w-7 h-7 animate-spin text-white" />
             <span className="text-sm">Loading Technoholic 6.0...</span>
           </div>
         ) : !user ? (
           <div className="w-full space-y-8">
             <div className="text-center max-w-xl mx-auto space-y-2">
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white animate-fade-up">
                 Register for Technoholic 6.0
               </h1>
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-zinc-400 animate-fade-up stagger-1">
                 Compete in Project Expo, Agent Making, Prompt Engineering, and Reel Making.
               </p>
             </div>
-            <AuthView onSuccess={handleAuthSuccess} />
+            <div className="animate-fade-up stagger-2">
+              <AuthView onSuccess={handleAuthSuccess} />
+            </div>
           </div>
         ) : registrations.length > 0 && !addingMore ? (
-          <div className="w-full space-y-6">
+          <div className="w-full space-y-6 animate-fade-up">
             {justSubmitted && (
-              <div className="mx-auto max-w-3xl rounded-2xl border border-zinc-700 bg-zinc-950 p-6 text-center space-y-2 shadow-2xl">
+              <div className="mx-auto max-w-3xl rounded-2xl border border-zinc-700 bg-zinc-950 p-6 text-center space-y-2 shadow-2xl animate-scale-in">
                 <CheckCircle2 className="w-10 h-10 text-white mx-auto" />
                 <h2 className="text-xl font-bold text-white">Registration Submitted!</h2>
                 <p className="text-xs text-zinc-400">
-                  Your details have been saved to the centralized Excel workbook. This notice will disappear in a few seconds.
+                  Your submission has been recorded. This notice will disappear in a few seconds.
                 </p>
               </div>
             )}

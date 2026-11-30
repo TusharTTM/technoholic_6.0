@@ -52,7 +52,10 @@ export const OrganizerView: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/organizer/data?key=${encodeURIComponent(orgKey)}`);
+      const res = await fetch('/api/organizer/data', {
+        headers: { 'x-organizer-key': orgKey },
+        credentials: 'omit',
+      });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'Invalid organizer key.');
@@ -70,9 +73,38 @@ export const OrganizerView: React.FC = () => {
     }
   };
 
+  const [loadingWorkbook, setLoadingWorkbook] = useState(false);
+
+  const downloadWorkbook = async () => {
+    setLoadingWorkbook(true);
+    try {
+      const res = await fetch('/api/organizer/workbook', {
+        headers: { 'x-organizer-key': key },
+        credentials: 'omit',
+      });
+      if (!res.ok) {
+        setError('Failed to download the workbook. Please verify your key and try again.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'technoholic_registrations.xlsx';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError('Failed to download the workbook.');
+    } finally {
+      setLoadingWorkbook(false);
+    }
+  };
+
   if (!unlocked) {
     return (
-      <div className="mx-auto max-w-md w-full rounded-2xl border border-slate-800 bg-[#0D111C]/90 p-8 shadow-2xl">
+      <div className="mx-auto max-w-md w-full rounded-2xl border border-slate-800 bg-[#0D111C]/90 p-8 shadow-2xl animate-scale-in">
         <div className="flex items-center gap-3 mb-5">
           <div className="h-10 w-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
             <Lock className="w-5 h-5" />
@@ -131,22 +163,23 @@ export const OrganizerView: React.FC = () => {
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh
           </button>
-          <a
-            href={`/api/organizer/workbook?key=${encodeURIComponent(key)}`}
-            download="technoholic_registrations.xlsx"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25"
+          <button
+            onClick={downloadWorkbook}
+            disabled={loadingWorkbook}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50 transition-all"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            Download .xlsx
-          </a>
+            {loadingWorkbook ? 'Preparing...' : 'Download .xlsx'}
+          </button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {summary.map((s) => (
+        {summary.map((s, index) => (
           <div
             key={s.metric}
-            className="rounded-xl border border-slate-800 bg-[#0D111C]/90 p-4"
+            className="rounded-xl border border-slate-800 bg-[#0D111C]/90 p-4 animate-fade-up"
+            style={{ animationDelay: `${index * 0.06}s` }}
           >
             <div className="text-[11px] text-slate-400">{s.metric}</div>
             <div className="text-2xl font-bold font-mono text-cyan-400 mt-1">{s.count}</div>
@@ -154,7 +187,7 @@ export const OrganizerView: React.FC = () => {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-[#0D111C]/90 overflow-x-auto">
+      <div className="rounded-2xl border border-slate-800 bg-[#0D111C]/90 overflow-x-auto animate-fade-up stagger-2">
         <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold text-white">Event Submissions</h2>
@@ -211,7 +244,7 @@ export const OrganizerView: React.FC = () => {
         </table>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-[#0D111C]/90 overflow-x-auto">
+      <div className="rounded-2xl border border-slate-800 bg-[#0D111C]/90 overflow-x-auto animate-fade-up stagger-3">
         <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold text-white">Registrations</h2>

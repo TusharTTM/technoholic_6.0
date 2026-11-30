@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Cpu, Lock, Mail, User as UserIcon, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Cpu, Lock, Mail, User as UserIcon, ArrowRight, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { User } from '../types.ts';
 import { validateEmail, validateFullName } from '../validation.ts';
 
@@ -75,7 +75,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
   return (
     <div className="mx-auto max-w-md w-full">
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-8 shadow-2xl">
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-8 shadow-2xl animate-scale-in">
         <div className="flex items-center gap-3 mb-6">
           <div className="h-10 w-10 rounded-xl bg-white text-black flex items-center justify-center">
             <Cpu className="w-5 h-5" />
@@ -228,14 +228,17 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-white py-2.5 px-4 text-sm font-semibold text-black hover:bg-zinc-200 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-50 transition-all"
+            className="group w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-white py-2.5 px-4 text-sm font-semibold text-black hover:bg-zinc-200 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-50 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
           >
             {loading ? (
-              <span>Please wait...</span>
+              <span className="flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Please wait...
+              </span>
             ) : (
               <>
                 <span>{mode === 'signup' ? 'Create Account & Continue' : 'Log In'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
               </>
             )}
           </button>

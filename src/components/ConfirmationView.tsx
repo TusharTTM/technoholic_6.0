@@ -8,7 +8,7 @@ import {
   Phone,
   Building2,
   Trophy,
-  FileSpreadsheet,
+  BadgeCheck,
   Plus,
   PartyPopper,
 } from 'lucide-react';
@@ -45,16 +45,16 @@ export const ConfirmationView: React.FC<ConfirmationViewProps> = ({
   return (
     <div className="mx-auto max-w-3xl w-full space-y-6">
       {/* Overview header */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8 animate-fade-up">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="h-12 w-12 rounded-xl bg-white text-black flex items-center justify-center shrink-0">
+            <div className="h-12 w-12 rounded-xl bg-white text-black flex items-center justify-center shrink-0 animate-scale-in">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-400">
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                Saved to Centralized Excel Workbook
+                <BadgeCheck className="w-3.5 h-3.5 text-emerald-400" />
+                Saved to Your Account
               </span>
               <h2 className="text-2xl font-bold text-white mt-1 tracking-tight">
                 My Registrations
@@ -92,9 +92,9 @@ export const ConfirmationView: React.FC<ConfirmationViewProps> = ({
               </p>
               <button
                 onClick={onAddMore}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black hover:bg-zinc-200 focus:outline-none focus:ring-2 focus:ring-white/40 transition-all shrink-0"
+                className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black hover:bg-zinc-200 focus:outline-none focus:ring-2 focus:ring-white/40 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 shrink-0"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 transition-transform duration-200 group-hover:rotate-90" />
                 Register for More Events
               </button>
             </>
@@ -108,7 +108,8 @@ export const ConfirmationView: React.FC<ConfirmationViewProps> = ({
         return (
           <div
             key={registration.registrationId}
-            className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 sm:p-7"
+            className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 sm:p-7 animate-fade-up"
+            style={{ animationDelay: `${0.08 + index * 0.08}s` }}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
               <div>
@@ -134,7 +135,7 @@ export const ConfirmationView: React.FC<ConfirmationViewProps> = ({
                     <Sparkles className="w-3 h-3 text-white" />
                     Project Expo Slot ID
                   </div>
-                  <div className="text-2xl font-mono font-bold text-white tracking-wider mt-0.5">
+                  <div className="text-2xl font-mono font-bold text-white tracking-wider mt-0.5 animate-pop-in">
                     {registration.projectExpoSlotId}
                   </div>
                 </div>
