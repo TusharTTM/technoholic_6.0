@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, LogOut, Loader2 } from 'lucide-react';
+import { Cpu, LogOut, Loader2, CheckCircle2 } from 'lucide-react';
 import { Registration, User } from './types.ts';
 import { AuthView } from './components/AuthView.tsx';
 import { RegistrationForm } from './components/RegistrationForm.tsx';
@@ -11,6 +11,7 @@ export function App() {
   const [registration, setRegistration] = useState<Registration | null>(null);
   const [maxTeamSize, setMaxTeamSize] = useState(4);
   const [loading, setLoading] = useState(true);
+  const [justSubmitted, setJustSubmitted] = useState(false);
 
   const loadUserRegistration = async () => {
     try {
@@ -119,21 +120,36 @@ export function App() {
             <AuthView onSuccess={handleAuthSuccess} />
           </div>
         ) : registration ? (
-          <ConfirmationView registration={registration} />
+          <div className="w-full space-y-6">
+            {justSubmitted && (
+              <div className="mx-auto max-w-3xl rounded-2xl border border-zinc-700 bg-zinc-950 p-6 text-center space-y-2 shadow-2xl">
+                <CheckCircle2 className="w-10 h-10 text-white mx-auto" />
+                <h2 className="text-xl font-bold text-white">Registration Submitted!</h2>
+                <p className="text-xs text-zinc-400">
+                  Your details have been saved to the centralized Excel workbook. This notice will disappear in a few seconds.
+                </p>
+              </div>
+            )}
+            <ConfirmationView registration={registration} />
+          </div>
         ) : (
           <div className="w-full space-y-6">
             <div className="mx-auto max-w-3xl">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                 Competition Registration
               </h1>
-              <p className="text-sm text-slate-400 mt-1">
+              <p className="text-sm text-zinc-400 mt-1">
                 Complete your details and select your competitions below.
               </p>
             </div>
             <RegistrationForm
               user={user}
               maxTeamSize={maxTeamSize}
-              onRegistered={(reg) => setRegistration(reg)}
+              onRegistered={(reg) => {
+                setRegistration(reg);
+                setJustSubmitted(true);
+                setTimeout(() => setJustSubmitted(false), 6000);
+              }}
             />
           </div>
         )}

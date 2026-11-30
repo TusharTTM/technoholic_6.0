@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Cpu, Lock, Mail, User as UserIcon, ArrowRight, AlertCircle } from 'lucide-react';
+import { Cpu, Lock, Mail, User as UserIcon, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { User } from '../types.ts';
 import { validateEmail, validateFullName } from '../validation.ts';
 
@@ -188,7 +188,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -197,12 +197,20 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                   }
                 }}
                 placeholder="Minimum 6 characters"
-                className={`w-full rounded-xl bg-slate-900/70 border pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                className={`w-full rounded-xl bg-slate-900/70 border pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                   errors.password
                     ? 'border-rose-500/70 focus:ring-rose-500/30'
                     : 'border-slate-800 focus:border-cyan-500/60 focus:ring-cyan-500/20'
                 }`}
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-2.5 text-zinc-400 hover:text-white transition-colors"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
             {errors.password && (
               <p className="mt-1.5 text-xs text-rose-400">{errors.password}</p>

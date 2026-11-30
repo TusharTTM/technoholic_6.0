@@ -197,7 +197,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                     else setErrors((p) => ({ ...p, fullName: err }));
                   }
                 }}
-                placeholder="Aarav Sharma"
+                placeholder="Your name"
                 className={`w-full rounded-xl bg-slate-900/70 border pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                   errors.fullName
                     ? 'border-rose-500/70 focus:ring-rose-500/30'
@@ -227,7 +227,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                     else setErrors((p) => ({ ...p, email: err }));
                   }
                 }}
-                placeholder="aarav@college.edu"
+                placeholder="something@gmail.com"
                 className={`w-full rounded-xl bg-slate-900/70 border pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                   errors.email
                     ? 'border-rose-500/70 focus:ring-rose-500/30'
@@ -257,7 +257,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                     else setErrors((p) => ({ ...p, contactNumber: err }));
                   }
                 }}
-                placeholder="+91 9876543210"
+                placeholder="Your contact number"
                 className={`w-full rounded-xl bg-slate-900/70 border pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                   errors.contactNumber
                     ? 'border-rose-500/70 focus:ring-rose-500/30'
@@ -287,7 +287,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                     else setErrors((p) => ({ ...p, collegeName: err }));
                   }
                 }}
-                placeholder="VJTI Mumbai"
+                placeholder="Your college name"
                 className={`w-full rounded-xl bg-slate-900/70 border pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                   errors.collegeName
                     ? 'border-rose-500/70 focus:ring-rose-500/30'
