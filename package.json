@@ -6,7 +6,7 @@
   "scripts": {
     "dev:server": "tsx watch server/index.ts",
     "dev:client": "vite",
-    "build": "vite build && npx esbuild server/index.ts --bundle --platform=node --format=cjs --outfile=api/index.cjs --external:exceljs --external:bcryptjs --external:jsonwebtoken --external:express --external:cors --external:cookie-parser --external:dotenv",
+    "build": "vite build && npx esbuild server/index.ts --bundle --platform=node --format=cjs --outfile=api/index.js --external:exceljs --external:bcryptjs --external:jsonwebtoken --external:express --external:cors --external:cookie-parser --external:dotenv",
     "start": "tsx server/index.ts"
   },
   "dependencies": {
