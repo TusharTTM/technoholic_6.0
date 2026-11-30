@@ -167,7 +167,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
       onRegistered(data.registration);
     } catch {
-      setServerError('Network error while saving to Excel. Please try again.');
+      setServerError('Network error while submitting your registration. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -189,14 +189,14 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-3xl w-full space-y-6" noValidate>
       {serverError && (
-        <div className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-300">
+        <div className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-300 animate-fade-in">
           <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" />
           <span>{serverError}</span>
         </div>
       )}
 
       {/* Section 1: Participant Details */}
-      <section className="rounded-2xl border border-slate-800/80 bg-[#0D111C]/90 p-6 sm:p-8 shadow-xl">
+      <section className="rounded-2xl border border-slate-800/80 bg-[#0D111C]/90 p-6 sm:p-8 shadow-xl animate-fade-up stagger-1">
         <div className="flex items-center gap-3 mb-6">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-xs font-bold text-cyan-300">
             1
@@ -333,7 +333,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
       </section>
 
       {/* Section 2: Competition Selection */}
-      <section className="rounded-2xl border border-slate-800/80 bg-[#0D111C]/90 p-6 sm:p-8 shadow-xl">
+      <section className="rounded-2xl border border-slate-800/80 bg-[#0D111C]/90 p-6 sm:p-8 shadow-xl animate-fade-up stagger-2">
         <div className="flex items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/15 border border-violet-500/30 text-xs font-bold text-violet-300">
@@ -367,9 +367,9 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 disabled={locked}
                 aria-disabled={locked}
                 onClick={() => toggleCompetition(comp.id)}
-                className={`text-left rounded-xl border p-4 transition-all flex items-start justify-between gap-3 ${
+                className={`text-left rounded-xl border p-4 transition-all duration-200 flex items-start justify-between gap-3 hover:-translate-y-0.5 ${
                   locked
-                    ? 'border-slate-800/70 bg-slate-900/30 opacity-60 cursor-not-allowed'
+                    ? 'border-slate-800/70 bg-slate-900/30 opacity-60 cursor-not-allowed hover:translate-y-0'
                     : selected
                       ? 'border-cyan-500/60 bg-cyan-500/10 shadow-lg shadow-cyan-950/30'
                       : 'border-slate-800 bg-slate-900/50 hover:border-slate-700'
@@ -409,9 +409,9 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   }`}
                 >
                   {locked ? (
-                    <Lock className="w-3 h-3" />
+                    <Lock className="w-3 h-3 animate-pop-in" />
                   ) : (
-                    selected && <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    selected && <Check className="w-3.5 h-3.5 stroke-[3] animate-pop-in" />
                   )}
                 </div>
               </button>
@@ -425,7 +425,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
       {/* Section 3: Dynamic Project Expo Options */}
       {hasProjectExpo && (
-        <section className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/20 via-[#0D111C] to-[#0D111C] p-6 sm:p-8 shadow-xl space-y-6">
+        <section className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/20 via-[#0D111C] to-[#0D111C] p-6 sm:p-8 shadow-xl space-y-6 animate-fade-up stagger-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-xs font-bold text-cyan-300">
@@ -659,12 +659,16 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white px-8 py-3.5 text-sm font-semibold text-black hover:bg-zinc-200 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-50 transition-all"
+          className="group relative overflow-hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white px-8 py-3.5 text-sm font-semibold text-black hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-50 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 hover:shadow-lg hover:shadow-white/10"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 animate-sheen"
+          />
           {submitting ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Saving to Excel Workbook...</span>
+              <span>Submitting Registration...</span>
             </>
           ) : (
             <span>Submit Registration</span>
