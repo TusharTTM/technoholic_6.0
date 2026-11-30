@@ -49,7 +49,14 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           mode === 'signup' ? { fullName, email, password } : { email, password }
         ),
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data: any = {};
+      try {
+        data = JSON.parse(text);
+      } catch {
+        setServerError(`Server error (HTTP ${res.status}).`);
+        return;
+      }
       if (!res.ok) {
         setServerError(data.error || 'Authentication failed.');
         return;
