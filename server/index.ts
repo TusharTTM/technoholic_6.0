@@ -15,7 +15,8 @@ import {
   validateRegistrationInput,
 } from './validation';
 import {
-  getRegistrationByUserId,
+  getAllSubmissions,
+  getRegistrationsByUserId,
   saveRegistrationToExcel,
 } from './excelService';
 import ExcelJS from 'exceljs';
@@ -125,11 +126,18 @@ app.get(
   requireAuth,
   async (req: AuthenticatedRequest, res) => {
     try {
-      const registration = await getRegistrationByUserId(req.user!.userId);
-      res.json({ registration });
+      const registrations = await getRegistrationsByUserId(req.user!.userId);
+      const registeredEvents = [
+        ...new Set(registrations.flatMap((registration) => registration.selectedCompetitions)),
+      ];
+      res.json({
+        registrations,
+        registeredEvents,
+        registration: registrations[registrations.length - 1] ?? null,
+      });
     } catch (err) {
-      console.error('Failed to fetch registration:', err);
-      res.status(500).json({ error: 'Failed to retrieve registration from Excel.' });
+      console.error('Failed to fetch registrations:', err);
+      res.status(500).json({ error: 'Failed to retrieve registrations from Excel.' });
     }
   }
 );
@@ -154,9 +162,10 @@ app.post(
       });
 
       if (result.error || !result.registration) {
-        res
-          .status(result.statusCode || 500)
-          .json({ error: result.error || 'Failed to save registration to Excel.' });
+        res.status(result.statusCode || 500).json({
+          error: result.error || 'Failed to save registration to Excel.',
+          events: result.events,
+        });
         return;
       }
 
@@ -212,9 +221,10 @@ app.get('/api/organizer/data', async (req, res) => {
       });
     });
 
-    res.json({ registrations, summary });
+    const submissions = await getAllSubmissions();
+    res.json({ registrations, summary, submissions });
   } catch {
-    res.json({ registrations: [], summary: [] });
+    res.json({ registrations: [], summary: [], submissions: [] });
   }
 });
 

@@ -71,6 +71,8 @@ export function validateForm(params: {
 
   if (params.competitions.length === 0) {
     errors.competitions = 'Select at least one competition.';
+  } else if (new Set(params.competitions).size !== params.competitions.length) {
+    errors.competitions = 'The same competition cannot be selected more than once.';
   }
 
   const hasProjectExpo = params.competitions.includes('Project Expo');
