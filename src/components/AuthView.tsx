@@ -67,16 +67,16 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
   return (
     <div className="mx-auto max-w-md w-full">
-      <div className="rounded-2xl border border-slate-800/80 bg-[#0D111C]/90 backdrop-blur-xl p-8 shadow-2xl shadow-cyan-950/20">
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-8 shadow-2xl">
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+          <div className="h-10 w-10 rounded-xl bg-white text-black flex items-center justify-center">
             <Cpu className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">
               {mode === 'signup' ? 'Create Participant Account' : 'Participant Login'}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-400">
               {mode === 'signup'
                 ? 'Sign up to register for Technoholic 6.0'
                 : 'Log in to access your registration & Slot ID'}
@@ -84,7 +84,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-900/80 border border-slate-800 mb-6">
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black border border-zinc-800 mb-6">
           <button
             type="button"
             onClick={() => {
@@ -94,8 +94,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
             }}
             className={`py-2 text-sm font-medium rounded-lg transition-all ${
               mode === 'signup'
-                ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-black shadow-sm'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
             Sign Up
@@ -109,8 +109,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
             }}
             className={`py-2 text-sm font-medium rounded-lg transition-all ${
               mode === 'login'
-                ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-black shadow-sm'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
             Log In
@@ -212,7 +212,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 py-2.5 px-4 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-violet-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 disabled:opacity-50 transition-all"
+            className="w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-white py-2.5 px-4 text-sm font-semibold text-black hover:bg-zinc-200 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-50 transition-all"
           >
             {loading ? (
               <span>Please wait...</span>
