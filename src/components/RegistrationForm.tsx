@@ -10,6 +10,7 @@ import {
   Trash2,
   AlertCircle,
   Check,
+  Lock,
   Sparkles,
   Loader2,
 } from 'lucide-react';
@@ -26,17 +27,23 @@ interface RegistrationFormProps {
   user: User;
   maxTeamSize: number;
   onRegistered: (registration: Registration) => void;
+  alreadyRegisteredEvents?: string[];
+  prefill?: { contactNumber?: string; collegeName?: string };
+  onEventsAlreadyRegistered?: (events: string[]) => void;
 }
 
 export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   user,
   maxTeamSize,
   onRegistered,
+  alreadyRegisteredEvents = [],
+  prefill,
+  onEventsAlreadyRegistered,
 }) => {
   const [fullName, setFullName] = useState(user.fullName);
   const [email, setEmail] = useState(user.email);
-  const [contactNumber, setContactNumber] = useState('');
-  const [collegeName, setCollegeName] = useState('');
+  const [contactNumber, setContactNumber] = useState(prefill?.contactNumber ?? '');
+  const [collegeName, setCollegeName] = useState(prefill?.collegeName ?? '');
   const [competitions, setCompetitions] = useState<string[]>([]);
   const [participationType, setParticipationType] = useState<'Solo' | 'Team' | ''>('');
   const [teamName, setTeamName] = useState('');
@@ -49,6 +56,8 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   const hasProjectExpo = competitions.includes('Project Expo');
   const maxAdditionalMembers = maxTeamSize - 1;
   const totalTeamCount = 1 + teamMembers.length;
+  const lockedEvents = new Set(alreadyRegisteredEvents);
+  const remainingCompetitions = COMPETITIONS.filter((comp) => !lockedEvents.has(comp.id));
 
   const clearError = (key: string) => {
     setErrors((prev) => {
@@ -60,6 +69,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   };
 
   const toggleCompetition = (compId: string) => {
+    if (lockedEvents.has(compId)) return; // Event already registered by this account
     setCompetitions((prev) => {
       const exists = prev.includes(compId);
       const next = exists ? prev.filter((c) => c !== compId) : [...prev, compId];
@@ -143,8 +153,15 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
       const data = await res.json();
       if (!res.ok) {
-        if (data.errors) setErrors(data.errors);
-        setServerError(data.error || 'Registration failed. Please check your inputs.');
+        if (res.status === 409 && Array.isArray(data.events) && data.events.length > 0) {
+          // Lock the events the server says this account already joined
+          setCompetitions((prev) => prev.filter((c) => !data.events.includes(c)));
+          setErrors((prev) => ({ ...prev, competitions: data.error }));
+          onEventsAlreadyRegistered?.(data.events);
+        } else {
+          if (data.errors) setErrors(data.errors);
+          setServerError(data.error || 'Registration failed. Please check your inputs.');
+        }
         return;
       }
 
@@ -155,6 +172,19 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
       setSubmitting(false);
     }
   };
+
+  if (remainingCompetitions.length === 0) {
+    return (
+      <div className="mx-auto max-w-3xl w-full rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-8 text-center space-y-3">
+        <Check className="w-8 h-8 text-emerald-400 mx-auto" />
+        <h2 className="text-lg font-bold text-emerald-300">All Events Registered</h2>
+        <p className="text-sm text-emerald-200/80">
+          This account has already participated in every Technoholic 6.0 event. Each account
+          can participate in each event only once.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-3xl w-full space-y-6" noValidate>
@@ -329,29 +359,41 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {COMPETITIONS.map((comp) => {
             const selected = competitions.includes(comp.id);
+            const locked = lockedEvents.has(comp.id);
             return (
               <button
                 key={comp.id}
                 type="button"
+                disabled={locked}
+                aria-disabled={locked}
                 onClick={() => toggleCompetition(comp.id)}
                 className={`text-left rounded-xl border p-4 transition-all flex items-start justify-between gap-3 ${
-                  selected
-                    ? 'border-cyan-500/60 bg-cyan-500/10 shadow-lg shadow-cyan-950/30'
-                    : 'border-slate-800 bg-slate-900/50 hover:border-slate-700'
+                  locked
+                    ? 'border-slate-800/70 bg-slate-900/30 opacity-60 cursor-not-allowed'
+                    : selected
+                      ? 'border-cyan-500/60 bg-cyan-500/10 shadow-lg shadow-cyan-950/30'
+                      : 'border-slate-800 bg-slate-900/50 hover:border-slate-700'
                 }`}
               >
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm text-white">{comp.title}</span>
-                    <span
-                      className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                        comp.id === 'Project Expo'
-                          ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
-                          : 'bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {comp.badge}
-                    </span>
+                    {locked ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        <Lock className="w-3 h-3" />
+                        Already Registered
+                      </span>
+                    ) : (
+                      <span
+                        className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                          comp.id === 'Project Expo'
+                            ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                            : 'bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        {comp.badge}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-400 mt-1">{comp.subtitle}</p>
                   <p className="text-[11px] text-slate-500 mt-1.5">{comp.mode}</p>
@@ -359,12 +401,18 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
 
                 <div
                   className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 transition-all ${
-                    selected
-                      ? 'bg-cyan-500 border-cyan-400 text-slate-950'
-                      : 'border-slate-700 bg-slate-900'
+                    locked
+                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                      : selected
+                        ? 'bg-cyan-500 border-cyan-400 text-slate-950'
+                        : 'border-slate-700 bg-slate-900'
                   }`}
                 >
-                  {selected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                  {locked ? (
+                    <Lock className="w-3 h-3" />
+                  ) : (
+                    selected && <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  )}
                 </div>
               </button>
             );

@@ -14,12 +14,38 @@ interface RegRow {
   teamName: string;
 }
 
+interface SubRow {
+  submissionId: string;
+  submittedAt: string;
+  fullName: string;
+  email: string;
+  contactNumber: string;
+  collegeName: string;
+  event: string;
+  participationType: string;
+  slotId: string;
+  registrationStatus: string;
+}
+
+const formatDateTime = (iso: string) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+};
+
 export const OrganizerView: React.FC = () => {
   const [key, setKey] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [registrations, setRegistrations] = useState<RegRow[]>([]);
+  const [submissions, setSubmissions] = useState<SubRow[]>([]);
   const [summary, setSummary] = useState<{ metric: string; count: number }[]>([]);
 
   const fetchData = async (orgKey: string) => {
@@ -34,6 +60,7 @@ export const OrganizerView: React.FC = () => {
         return;
       }
       setRegistrations(data.registrations || []);
+      setSubmissions(data.submissions || []);
       setSummary(data.summary || []);
       setUnlocked(true);
     } catch {
@@ -128,6 +155,71 @@ export const OrganizerView: React.FC = () => {
       </div>
 
       <div className="rounded-2xl border border-slate-800 bg-[#0D111C]/90 overflow-x-auto">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Event Submissions</h2>
+            <p className="text-[11px] text-slate-400">
+              Every submission in one sheet — one row per account per event ({submissions.length} total). Each account can participate in each event only once.
+            </p>
+          </div>
+        </div>
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-slate-800 text-slate-400 bg-slate-900/60">
+            <tr>
+              <th className="p-3.5">Submission ID</th>
+              <th className="p-3.5">Submitted At</th>
+              <th className="p-3.5">Name</th>
+              <th className="p-3.5">Email</th>
+              <th className="p-3.5">Phone</th>
+              <th className="p-3.5">College</th>
+              <th className="p-3.5">Event</th>
+              <th className="p-3.5">Type</th>
+              <th className="p-3.5">Slot ID</th>
+              <th className="p-3.5">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800/70 text-slate-200">
+            {submissions.length === 0 ? (
+              <tr>
+                <td colSpan={10} className="p-6 text-center text-slate-500">
+                  No submissions yet.
+                </td>
+              </tr>
+            ) : (
+              submissions.map((s, idx) => (
+                <tr key={`${s.submissionId}-${s.event}-${idx}`} className="hover:bg-slate-900/40">
+                  <td className="p-3.5 font-mono text-slate-400">{s.submissionId}</td>
+                  <td className="p-3.5 text-slate-400">{formatDateTime(s.submittedAt)}</td>
+                  <td className="p-3.5 font-medium text-white">{s.fullName}</td>
+                  <td className="p-3.5">{s.email}</td>
+                  <td className="p-3.5 font-mono">{s.contactNumber}</td>
+                  <td className="p-3.5">{s.collegeName}</td>
+                  <td className="p-3.5 font-medium text-violet-300">{s.event}</td>
+                  <td className="p-3.5">{s.participationType || '—'}</td>
+                  <td className="p-3.5 font-mono font-bold text-cyan-400">
+                    {s.slotId || '—'}
+                  </td>
+                  <td className="p-3.5">
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                      {s.registrationStatus}
+                    </span>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="rounded-2xl border border-slate-800 bg-[#0D111C]/90 overflow-x-auto">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Registrations</h2>
+            <p className="text-[11px] text-slate-400">
+              One row per form submission ({registrations.length} total)
+            </p>
+          </div>
+        </div>
         <table className="w-full text-left text-xs">
           <thead className="border-b border-slate-800 text-slate-400 bg-slate-900/60">
             <tr>

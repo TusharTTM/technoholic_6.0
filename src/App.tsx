@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, LogOut, Loader2, CheckCircle2 } from 'lucide-react';
-import { Registration, User } from './types.ts';
+import { Cpu, LogOut, Loader2, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { COMPETITIONS, Registration, User } from './types.ts';
 import { AuthView } from './components/AuthView.tsx';
 import { RegistrationForm } from './components/RegistrationForm.tsx';
 import { ConfirmationView } from './components/ConfirmationView.tsx';
 import { OrganizerView } from './components/OrganizerView.tsx';
 
+const ALL_EVENT_IDS = COMPETITIONS.map((comp) => comp.id as string);
+
 export function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [registration, setRegistration] = useState<Registration | null>(null);
+  const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [registeredEvents, setRegisteredEvents] = useState<string[]>([]);
+  const [addingMore, setAddingMore] = useState(false);
   const [maxTeamSize, setMaxTeamSize] = useState(4);
   const [loading, setLoading] = useState(true);
   const [justSubmitted, setJustSubmitted] = useState(false);
@@ -18,7 +22,17 @@ export function App() {
       const res = await fetch('/api/registrations/me', { credentials: 'include' });
       if (res.ok) {
         const data = await res.json();
-        setRegistration(data.registration || null);
+        const list: Registration[] = Array.isArray(data.registrations)
+          ? data.registrations
+          : data.registration
+            ? [data.registration]
+            : [];
+        setRegistrations(list);
+
+        const events: string[] = Array.isArray(data.registeredEvents)
+          ? data.registeredEvents
+          : [...new Set(list.flatMap((r) => r.selectedCompetitions))];
+        setRegisteredEvents(events);
       }
     } catch {
       // ignore
@@ -57,10 +71,23 @@ export function App() {
     setLoading(false);
   };
 
+  const handleRegistered = (reg: Registration) => {
+    setRegistrations((prev) => [...prev, reg]);
+    setRegisteredEvents((prev) => [
+      ...new Set([...prev, ...reg.selectedCompetitions]),
+    ]);
+    setAddingMore(false);
+    setJustSubmitted(true);
+    window.setTimeout(() => setJustSubmitted(false), 6000);
+  };
+
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     setUser(null);
-    setRegistration(null);
+    setRegistrations([]);
+    setRegisteredEvents([]);
+    setAddingMore(false);
+    setJustSubmitted(false);
   };
 
   return (
@@ -119,7 +146,7 @@ export function App() {
             </div>
             <AuthView onSuccess={handleAuthSuccess} />
           </div>
-        ) : registration ? (
+        ) : registrations.length > 0 && !addingMore ? (
           <div className="w-full space-y-6">
             {justSubmitted && (
               <div className="mx-auto max-w-3xl rounded-2xl border border-zinc-700 bg-zinc-950 p-6 text-center space-y-2 shadow-2xl">
@@ -130,26 +157,55 @@ export function App() {
                 </p>
               </div>
             )}
-            <ConfirmationView registration={registration} />
+            <ConfirmationView
+              registrations={registrations}
+              remainingCount={
+                ALL_EVENT_IDS.filter((id) => !registeredEvents.includes(id)).length
+              }
+              onAddMore={() => setAddingMore(true)}
+            />
           </div>
         ) : (
           <div className="w-full space-y-6">
+            {addingMore && (
+              <div className="mx-auto max-w-3xl">
+                <button
+                  onClick={() => setAddingMore(false)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back to my registrations
+                </button>
+              </div>
+            )}
             <div className="mx-auto max-w-3xl">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Competition Registration
+                {addingMore ? 'Register for More Events' : 'Competition Registration'}
               </h1>
               <p className="text-sm text-zinc-400 mt-1">
-                Complete your details and select your competitions below.
+                {addingMore
+                  ? 'Pick from the events you have not registered for yet. Each account can participate in each event only once.'
+                  : 'Complete your details and select your competitions below. Each account can participate in each event only once.'}
               </p>
             </div>
             <RegistrationForm
               user={user}
               maxTeamSize={maxTeamSize}
-              onRegistered={(reg) => {
-                setRegistration(reg);
-                setJustSubmitted(true);
-                setTimeout(() => setJustSubmitted(false), 6000);
-              }}
+              onRegistered={handleRegistered}
+              alreadyRegisteredEvents={registeredEvents}
+              onEventsAlreadyRegistered={(events) =>
+                setRegisteredEvents((prev) => [...new Set([...prev, ...events])])
+              }
+              prefill={
+                registrations.length > 0
+                  ? {
+                      contactNumber:
+                        registrations[registrations.length - 1].contactNumber,
+                      collegeName:
+                        registrations[registrations.length - 1].collegeName,
+                    }
+                  : undefined
+              }
             />
           </div>
         )}

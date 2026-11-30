@@ -100,9 +100,13 @@ export function validateRegistrationInput(input: RegistrationInput): {
   if (collegeErr) errors.collegeName = collegeErr;
 
   const selectedCompetitions = Array.isArray(input.competitions)
-    ? input.competitions.filter((c): c is CompetitionName =>
-        (COMPETITIONS as readonly string[]).includes(c)
-      )
+    ? [
+        ...new Set(
+          input.competitions.filter((c): c is CompetitionName =>
+            (COMPETITIONS as readonly string[]).includes(c)
+          )
+        ),
+      ]
     : [];
 
   if (selectedCompetitions.length === 0) {

@@ -208,9 +208,13 @@ function validateRegistrationInput(input) {
   if (contactErr) errors.contactNumber = contactErr;
   const collegeErr = validateCollegeName(input.collegeName);
   if (collegeErr) errors.collegeName = collegeErr;
-  const selectedCompetitions = Array.isArray(input.competitions) ? input.competitions.filter(
-    (c) => COMPETITIONS.includes(c)
-  ) : [];
+  const selectedCompetitions = Array.isArray(input.competitions) ? [
+    ...new Set(
+      input.competitions.filter(
+        (c) => COMPETITIONS.includes(c)
+      )
+    )
+  ] : [];
   if (selectedCompetitions.length === 0) {
     errors.competitions = "Please select at least one competition.";
   }
@@ -311,6 +315,7 @@ var SHEET_REGISTRATIONS = "Registrations";
 var SHEET_TEAM_MEMBERS = "Team Members";
 var SHEET_PROJECT_EXPO_SLOTS = "Project Expo Slots";
 var SHEET_COMPETITION_SUMMARY = "Competition Summary";
+var SHEET_SUBMISSIONS = "Submissions";
 var excelLock = Promise.resolve();
 function withExcelLock(fn) {
   const next = excelLock.then(fn, fn);
@@ -330,109 +335,214 @@ function styleHeaderRow(row) {
   row.alignment = { vertical: "middle", horizontal: "left" };
   row.height = 24;
 }
+function createRegistrationsSheet(workbook) {
+  const regSheet = workbook.addWorksheet(SHEET_REGISTRATIONS);
+  regSheet.columns = [
+    { header: "Registration ID", key: "registrationId", width: 20 },
+    { header: "Registration Date & Time", key: "registrationDateTime", width: 24 },
+    { header: "User ID", key: "userId", width: 16 },
+    { header: "Full Name", key: "fullName", width: 24 },
+    { header: "Email", key: "email", width: 28 },
+    { header: "Contact Number", key: "contactNumber", width: 18 },
+    { header: "College Name", key: "collegeName", width: 28 },
+    { header: "Selected Competitions", key: "selectedCompetitions", width: 38 },
+    { header: "Project Expo Participation Type", key: "participationType", width: 28 },
+    { header: "Project Expo Slot ID", key: "projectExpoSlotId", width: 20 },
+    { header: "Team Name", key: "teamName", width: 22 },
+    { header: "Team Leader", key: "teamLeader", width: 24 },
+    { header: "Registration Status", key: "registrationStatus", width: 18 }
+  ];
+  styleHeaderRow(regSheet.getRow(1));
+  return regSheet;
+}
+function createTeamMembersSheet(workbook) {
+  const membersSheet = workbook.addWorksheet(SHEET_TEAM_MEMBERS);
+  membersSheet.columns = [
+    { header: "Registration ID", key: "registrationId", width: 20 },
+    { header: "Project Expo Slot ID", key: "projectExpoSlotId", width: 20 },
+    { header: "Team Name", key: "teamName", width: 22 },
+    { header: "Team Leader", key: "teamLeader", width: 24 },
+    { header: "Member Name", key: "memberName", width: 24 },
+    { header: "Member Email", key: "memberEmail", width: 28 },
+    { header: "Member Contact Number", key: "memberContactNumber", width: 22 },
+    { header: "Member College Name", key: "memberCollegeName", width: 28 }
+  ];
+  styleHeaderRow(membersSheet.getRow(1));
+  return membersSheet;
+}
+function createProjectExpoSlotsSheet(workbook) {
+  const slotsSheet = workbook.addWorksheet(SHEET_PROJECT_EXPO_SLOTS);
+  slotsSheet.columns = [
+    { header: "Slot ID", key: "slotId", width: 14 },
+    { header: "Registration ID", key: "registrationId", width: 20 },
+    { header: "Team Name", key: "teamName", width: 22 },
+    { header: "Participation Type", key: "participationType", width: 18 },
+    { header: "Team Leader / Participant Name", key: "participantName", width: 30 },
+    { header: "College Name", key: "collegeName", width: 28 },
+    { header: "Registration Date", key: "registrationDate", width: 24 }
+  ];
+  styleHeaderRow(slotsSheet.getRow(1));
+  return slotsSheet;
+}
+function createSubmissionsSheet(workbook) {
+  const subSheet = workbook.addWorksheet(SHEET_SUBMISSIONS);
+  subSheet.columns = [
+    { header: "Submission ID", key: "submissionId", width: 20 },
+    { header: "Submitted At", key: "submittedAt", width: 26 },
+    { header: "User ID", key: "userId", width: 16 },
+    { header: "Full Name", key: "fullName", width: 24 },
+    { header: "Email", key: "email", width: 28 },
+    { header: "Contact Number", key: "contactNumber", width: 18 },
+    { header: "College Name", key: "collegeName", width: 28 },
+    { header: "Event", key: "event", width: 22 },
+    { header: "Participation Type", key: "participationType", width: 20 },
+    { header: "Slot ID", key: "slotId", width: 14 },
+    { header: "Status", key: "status", width: 14 }
+  ];
+  styleHeaderRow(subSheet.getRow(1));
+  return subSheet;
+}
+function createSummarySheet(workbook) {
+  const summarySheet = workbook.addWorksheet(SHEET_COMPETITION_SUMMARY);
+  summarySheet.columns = [
+    { header: "Metric", key: "metric", width: 36 },
+    { header: "Count", key: "count", width: 16 }
+  ];
+  styleHeaderRow(summarySheet.getRow(1));
+  summarySheet.addRows([
+    { metric: "Total Project Expo registrations", count: 0 },
+    { metric: "Total Agent Making registrations", count: 0 },
+    { metric: "Total Prompt Engineering registrations", count: 0 },
+    { metric: "Total Reel Making registrations", count: 0 },
+    { metric: "Total participants", count: 0 },
+    { metric: "Total submissions", count: 0 },
+    { metric: "Total Project Expo teams", count: 0 },
+    { metric: "Total Project Expo solo participants", count: 0 }
+  ]);
+  return summarySheet;
+}
+function backfillSubmissionsFromRegistrations(workbook) {
+  const regSheet = workbook.getWorksheet(SHEET_REGISTRATIONS);
+  const subSheet = workbook.getWorksheet(SHEET_SUBMISSIONS);
+  if (!regSheet || !subSheet) return;
+  if (subSheet.rowCount > 1) return;
+  regSheet.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) return;
+    const competitions = String(row.getCell(8).value || "").split(",").map((s) => s.trim()).filter(Boolean);
+    for (const comp of competitions) {
+      const isProjectExpo = comp === "Project Expo";
+      const sRow = subSheet.addRow([
+        String(row.getCell(1).value || ""),
+        String(row.getCell(2).value || ""),
+        String(row.getCell(3).value || ""),
+        String(row.getCell(4).value || ""),
+        String(row.getCell(5).value || ""),
+        String(row.getCell(6).value || ""),
+        String(row.getCell(7).value || ""),
+        comp,
+        isProjectExpo ? String(row.getCell(9).value || "") : "",
+        isProjectExpo ? String(row.getCell(10).value || "") : "",
+        String(row.getCell(13).value || "Confirmed")
+      ]);
+      sRow.getCell(6).numFmt = "@";
+      sRow.getCell(10).numFmt = "@";
+    }
+  });
+}
 async function loadOrCreateWorkbook() {
   await import_promises2.default.mkdir(import_path3.default.dirname(config.excelPath), { recursive: true });
-  const workbook = new import_exceljs.default.Workbook();
-  try {
-    await import_promises2.default.access(config.excelPath);
-    await workbook.xlsx.readFile(config.excelPath);
-  } catch {
-    const regSheet = workbook.addWorksheet(SHEET_REGISTRATIONS);
-    regSheet.columns = [
-      { header: "Registration ID", key: "registrationId", width: 20 },
-      { header: "Registration Date & Time", key: "registrationDateTime", width: 24 },
-      { header: "User ID", key: "userId", width: 16 },
-      { header: "Full Name", key: "fullName", width: 24 },
-      { header: "Email", key: "email", width: 28 },
-      { header: "Contact Number", key: "contactNumber", width: 18 },
-      { header: "College Name", key: "collegeName", width: 28 },
-      { header: "Selected Competitions", key: "selectedCompetitions", width: 38 },
-      { header: "Project Expo Participation Type", key: "participationType", width: 28 },
-      { header: "Project Expo Slot ID", key: "projectExpoSlotId", width: 20 },
-      { header: "Team Name", key: "teamName", width: 22 },
-      { header: "Team Leader", key: "teamLeader", width: 24 },
-      { header: "Registration Status", key: "registrationStatus", width: 18 }
-    ];
-    styleHeaderRow(regSheet.getRow(1));
-    const membersSheet = workbook.addWorksheet(SHEET_TEAM_MEMBERS);
-    membersSheet.columns = [
-      { header: "Registration ID", key: "registrationId", width: 20 },
-      { header: "Project Expo Slot ID", key: "projectExpoSlotId", width: 20 },
-      { header: "Team Name", key: "teamName", width: 22 },
-      { header: "Team Leader", key: "teamLeader", width: 24 },
-      { header: "Member Name", key: "memberName", width: 24 },
-      { header: "Member Email", key: "memberEmail", width: 28 },
-      { header: "Member Contact Number", key: "memberContactNumber", width: 22 },
-      { header: "Member College Name", key: "memberCollegeName", width: 28 }
-    ];
-    styleHeaderRow(membersSheet.getRow(1));
-    const slotsSheet = workbook.addWorksheet(SHEET_PROJECT_EXPO_SLOTS);
-    slotsSheet.columns = [
-      { header: "Slot ID", key: "slotId", width: 14 },
-      { header: "Registration ID", key: "registrationId", width: 20 },
-      { header: "Team Name", key: "teamName", width: 22 },
-      { header: "Participation Type", key: "participationType", width: 18 },
-      { header: "Team Leader / Participant Name", key: "participantName", width: 30 },
-      { header: "College Name", key: "collegeName", width: 28 },
-      { header: "Registration Date", key: "registrationDate", width: 24 }
-    ];
-    styleHeaderRow(slotsSheet.getRow(1));
-    const summarySheet = workbook.addWorksheet(SHEET_COMPETITION_SUMMARY);
-    summarySheet.columns = [
-      { header: "Metric", key: "metric", width: 36 },
-      { header: "Count", key: "count", width: 16 }
-    ];
-    styleHeaderRow(summarySheet.getRow(1));
-    summarySheet.addRows([
-      { metric: "Total Project Expo registrations", count: 0 },
-      { metric: "Total Agent Making registrations", count: 0 },
-      { metric: "Total Prompt Engineering registrations", count: 0 },
-      { metric: "Total Reel Making registrations", count: 0 },
-      { metric: "Total participants", count: 0 },
-      { metric: "Total Project Expo teams", count: 0 },
-      { metric: "Total Project Expo solo participants", count: 0 }
-    ]);
-    await workbook.xlsx.writeFile(config.excelPath);
+  const exists = await import_promises2.default.access(config.excelPath).then(() => true).catch(() => false);
+  if (exists) {
+    const workbook2 = new import_exceljs.default.Workbook();
+    await workbook2.xlsx.readFile(config.excelPath);
+    if (!workbook2.getWorksheet(SHEET_SUBMISSIONS)) {
+      createSubmissionsSheet(workbook2);
+      backfillSubmissionsFromRegistrations(workbook2);
+      await workbook2.xlsx.writeFile(config.excelPath);
+    }
+    return workbook2;
   }
+  const workbook = new import_exceljs.default.Workbook();
+  createRegistrationsSheet(workbook);
+  createTeamMembersSheet(workbook);
+  createProjectExpoSlotsSheet(workbook);
+  createSummarySheet(workbook);
+  createSubmissionsSheet(workbook);
+  await workbook.xlsx.writeFile(config.excelPath);
   return workbook;
 }
 function updateCompetitionSummary(workbook) {
   const regSheet = workbook.getWorksheet(SHEET_REGISTRATIONS);
+  const subSheet = workbook.getWorksheet(SHEET_SUBMISSIONS);
   const summarySheet = workbook.getWorksheet(SHEET_COMPETITION_SUMMARY);
-  if (!regSheet || !summarySheet) return;
+  if (!summarySheet) return;
   let projectExpoCount = 0;
   let agentMakingCount = 0;
   let promptEngineeringCount = 0;
   let reelMakingCount = 0;
-  let totalParticipants = 0;
+  subSheet?.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) return;
+    const event = String(row.getCell(8).value || "").trim();
+    if (event === "Project Expo") projectExpoCount += 1;
+    else if (event === "Agent Making") agentMakingCount += 1;
+    else if (event === "Prompt Engineering") promptEngineeringCount += 1;
+    else if (event === "Reel Making") reelMakingCount += 1;
+  });
   let projectExpoTeams = 0;
   let projectExpoSolo = 0;
-  regSheet.eachRow((row, rowNumber) => {
+  let totalSubmissions = 0;
+  const uniqueParticipants = /* @__PURE__ */ new Set();
+  regSheet?.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return;
+    totalSubmissions += 1;
+    uniqueParticipants.add(String(row.getCell(3).value || "").trim());
     const comps = String(row.getCell(8).value || "");
     const partType = String(row.getCell(9).value || "");
-    totalParticipants += 1;
     if (comps.includes("Project Expo")) {
-      projectExpoCount += 1;
       if (partType === "Team") projectExpoTeams += 1;
       else if (partType === "Solo") projectExpoSolo += 1;
     }
-    if (comps.includes("Agent Making")) agentMakingCount += 1;
-    if (comps.includes("Prompt Engineering")) promptEngineeringCount += 1;
-    if (comps.includes("Reel Making")) reelMakingCount += 1;
   });
-  while (summarySheet.rowCount > 1) {
-    summarySheet.spliceRows(2, 1);
-  }
-  summarySheet.addRows([
+  const summaryRows = [
     { metric: "Total Project Expo registrations", count: projectExpoCount },
     { metric: "Total Agent Making registrations", count: agentMakingCount },
     { metric: "Total Prompt Engineering registrations", count: promptEngineeringCount },
     { metric: "Total Reel Making registrations", count: reelMakingCount },
-    { metric: "Total participants", count: totalParticipants },
+    { metric: "Total participants", count: uniqueParticipants.size },
+    { metric: "Total submissions", count: totalSubmissions },
     { metric: "Total Project Expo teams", count: projectExpoTeams },
     { metric: "Total Project Expo solo participants", count: projectExpoSolo }
-  ]);
+  ];
+  summaryRows.forEach((summaryRow, index) => {
+    const row = summarySheet.getRow(index + 2);
+    row.getCell(1).value = summaryRow.metric;
+    row.getCell(2).value = summaryRow.count;
+  });
+  for (let rowNumber = summaryRows.length + 2; rowNumber <= summarySheet.rowCount; rowNumber++) {
+    const row = summarySheet.getRow(rowNumber);
+    row.getCell(1).value = null;
+    row.getCell(2).value = null;
+  }
+}
+function getRegisteredEventsFromWorkbook(workbook, userId) {
+  const events = /* @__PURE__ */ new Set();
+  const subSheet = workbook.getWorksheet(SHEET_SUBMISSIONS);
+  if (subSheet) {
+    subSheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      if (String(row.getCell(3).value || "").trim() !== userId) return;
+      const event = String(row.getCell(8).value || "").trim();
+      if (event) events.add(event);
+    });
+    return events;
+  }
+  const regSheet = workbook.getWorksheet(SHEET_REGISTRATIONS);
+  regSheet?.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) return;
+    if (String(row.getCell(3).value || "").trim() !== userId) return;
+    String(row.getCell(8).value || "").split(",").map((s) => s.trim()).filter(Boolean).forEach((comp) => events.add(comp));
+  });
+  return events;
 }
 function getNextSlotId(slotsSheet) {
   let maxNum = 6e3;
@@ -453,18 +563,17 @@ async function saveRegistrationToExcel(params) {
     const regSheet = workbook.getWorksheet(SHEET_REGISTRATIONS);
     const membersSheet = workbook.getWorksheet(SHEET_TEAM_MEMBERS);
     const slotsSheet = workbook.getWorksheet(SHEET_PROJECT_EXPO_SLOTS);
-    let alreadyRegistered = false;
-    regSheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) return;
-      const existingUserId = String(row.getCell(3).value || "").trim();
-      if (existingUserId === params.userId) {
-        alreadyRegistered = true;
-      }
-    });
-    if (alreadyRegistered) {
+    const subSheet = workbook.getWorksheet(SHEET_SUBMISSIONS);
+    const requestedEventList = [...new Set(params.competitions)];
+    const registeredEvents = getRegisteredEventsFromWorkbook(workbook, params.userId);
+    const alreadyRegistered = requestedEventList.filter(
+      (event) => registeredEvents.has(event)
+    );
+    if (alreadyRegistered.length > 0) {
       return {
-        error: "You have already submitted a registration. Duplicate submissions are not allowed.",
-        statusCode: 409
+        error: `You have already registered for ${alreadyRegistered.join(", ")}. Each account can participate in each event only once.`,
+        statusCode: 409,
+        events: alreadyRegistered
       };
     }
     const registrationId = `REG-${import_crypto2.default.randomBytes(4).toString("hex").toUpperCase()}`;
@@ -479,7 +588,7 @@ async function saveRegistrationToExcel(params) {
       params.email,
       params.contactNumber,
       params.collegeName,
-      params.competitions.join(", "),
+      requestedEventList.join(", "),
       params.hasProjectExpo ? params.participationType : "",
       projectExpoSlotId,
       params.hasProjectExpo && params.participationType === "Team" ? params.teamName : "",
@@ -488,6 +597,24 @@ async function saveRegistrationToExcel(params) {
     ]);
     regRow.getCell(6).numFmt = "@";
     regRow.getCell(10).numFmt = "@";
+    for (const event of requestedEventList) {
+      const isProjectExpo = event === "Project Expo";
+      const sRow = subSheet.addRow([
+        registrationId,
+        registrationDateTime,
+        params.userId,
+        params.fullName,
+        params.email,
+        params.contactNumber,
+        params.collegeName,
+        event,
+        isProjectExpo ? params.participationType : "",
+        isProjectExpo ? projectExpoSlotId : "",
+        "Confirmed"
+      ]);
+      sRow.getCell(6).numFmt = "@";
+      sRow.getCell(10).numFmt = "@";
+    }
     if (params.hasProjectExpo) {
       const slotRow = slotsSheet.addRow([
         projectExpoSlotId,
@@ -527,7 +654,7 @@ async function saveRegistrationToExcel(params) {
         email: params.email,
         contactNumber: params.contactNumber,
         collegeName: params.collegeName,
-        selectedCompetitions: params.competitions,
+        selectedCompetitions: requestedEventList,
         participationType: params.hasProjectExpo ? params.participationType : "",
         projectExpoSlotId,
         teamName: params.hasProjectExpo && params.participationType === "Team" ? params.teamName : "",
@@ -538,57 +665,87 @@ async function saveRegistrationToExcel(params) {
     };
   });
 }
-async function getRegistrationByUserId(userId) {
+async function getRegistrationsByUserId(userId) {
   return withExcelLock(async () => {
     try {
       await import_promises2.default.access(config.excelPath);
     } catch {
-      return null;
+      return [];
     }
     const workbook = await loadOrCreateWorkbook();
     const regSheet = workbook.getWorksheet(SHEET_REGISTRATIONS);
     const membersSheet = workbook.getWorksheet(SHEET_TEAM_MEMBERS);
-    if (!regSheet) return null;
-    let found = null;
+    if (!regSheet) return [];
+    const registrations = [];
     regSheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1 || found) return;
+      if (rowNumber === 1) return;
       const rowUserId = String(row.getCell(3).value || "").trim();
-      if (rowUserId === userId) {
-        const compsRaw = String(row.getCell(8).value || "");
-        const selectedCompetitions = compsRaw.split(",").map((s) => s.trim()).filter(Boolean);
-        found = {
-          registrationId: String(row.getCell(1).value || ""),
-          registrationDateTime: String(row.getCell(2).value || ""),
-          userId: rowUserId,
-          fullName: String(row.getCell(4).value || ""),
-          email: String(row.getCell(5).value || ""),
-          contactNumber: String(row.getCell(6).value || ""),
-          collegeName: String(row.getCell(7).value || ""),
-          selectedCompetitions,
-          participationType: String(row.getCell(9).value || ""),
-          projectExpoSlotId: String(row.getCell(10).value || ""),
-          teamName: String(row.getCell(11).value || ""),
-          teamLeader: String(row.getCell(12).value || ""),
-          registrationStatus: String(row.getCell(13).value || "Confirmed"),
-          teamMembers: []
-        };
-      }
+      if (rowUserId !== userId) return;
+      const compsRaw = String(row.getCell(8).value || "");
+      const selectedCompetitions = compsRaw.split(",").map((s) => s.trim()).filter(Boolean);
+      registrations.push({
+        registrationId: String(row.getCell(1).value || ""),
+        registrationDateTime: String(row.getCell(2).value || ""),
+        userId: rowUserId,
+        fullName: String(row.getCell(4).value || ""),
+        email: String(row.getCell(5).value || ""),
+        contactNumber: String(row.getCell(6).value || ""),
+        collegeName: String(row.getCell(7).value || ""),
+        selectedCompetitions,
+        participationType: String(row.getCell(9).value || ""),
+        projectExpoSlotId: String(row.getCell(10).value || ""),
+        teamName: String(row.getCell(11).value || ""),
+        teamLeader: String(row.getCell(12).value || ""),
+        registrationStatus: String(row.getCell(13).value || "Confirmed"),
+        teamMembers: []
+      });
     });
-    if (found && membersSheet) {
-      const regId = found.registrationId;
+    if (membersSheet && registrations.length > 0) {
+      const byId = new Map(registrations.map((r) => [r.registrationId, r]));
       membersSheet.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
-        if (String(row.getCell(1).value || "").trim() === regId) {
-          found.teamMembers.push({
-            fullName: String(row.getCell(5).value || ""),
-            email: String(row.getCell(6).value || ""),
-            contactNumber: String(row.getCell(7).value || ""),
-            collegeName: String(row.getCell(8).value || "")
-          });
-        }
+        const regId = String(row.getCell(1).value || "").trim();
+        const registration = byId.get(regId);
+        if (!registration) return;
+        registration.teamMembers.push({
+          fullName: String(row.getCell(5).value || ""),
+          email: String(row.getCell(6).value || ""),
+          contactNumber: String(row.getCell(7).value || ""),
+          collegeName: String(row.getCell(8).value || "")
+        });
       });
     }
-    return found;
+    return registrations;
+  });
+}
+async function getAllSubmissions() {
+  return withExcelLock(async () => {
+    try {
+      await import_promises2.default.access(config.excelPath);
+    } catch {
+      return [];
+    }
+    const workbook = await loadOrCreateWorkbook();
+    const subSheet = workbook.getWorksheet(SHEET_SUBMISSIONS);
+    if (!subSheet) return [];
+    const submissions = [];
+    subSheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      submissions.push({
+        submissionId: String(row.getCell(1).value || ""),
+        submittedAt: String(row.getCell(2).value || ""),
+        userId: String(row.getCell(3).value || "").trim(),
+        fullName: String(row.getCell(4).value || ""),
+        email: String(row.getCell(5).value || ""),
+        contactNumber: String(row.getCell(6).value || ""),
+        collegeName: String(row.getCell(7).value || ""),
+        event: String(row.getCell(8).value || "").trim(),
+        participationType: String(row.getCell(9).value || ""),
+        slotId: String(row.getCell(10).value || ""),
+        registrationStatus: String(row.getCell(11).value || "Confirmed")
+      });
+    });
+    return submissions;
   });
 }
 
@@ -678,11 +835,18 @@ app.get(
   requireAuth,
   async (req, res) => {
     try {
-      const registration = await getRegistrationByUserId(req.user.userId);
-      res.json({ registration });
+      const registrations = await getRegistrationsByUserId(req.user.userId);
+      const registeredEvents = [
+        ...new Set(registrations.flatMap((registration) => registration.selectedCompetitions))
+      ];
+      res.json({
+        registrations,
+        registeredEvents,
+        registration: registrations[registrations.length - 1] ?? null
+      });
     } catch (err) {
-      console.error("Failed to fetch registration:", err);
-      res.status(500).json({ error: "Failed to retrieve registration from Excel." });
+      console.error("Failed to fetch registrations:", err);
+      res.status(500).json({ error: "Failed to retrieve registrations from Excel." });
     }
   }
 );
@@ -704,7 +868,10 @@ app.post(
         ...validation.sanitized
       });
       if (result.error || !result.registration) {
-        res.status(result.statusCode || 500).json({ error: result.error || "Failed to save registration to Excel." });
+        res.status(result.statusCode || 500).json({
+          error: result.error || "Failed to save registration to Excel.",
+          events: result.events
+        });
         return;
       }
       res.status(201).json({ registration: result.registration });
@@ -754,9 +921,10 @@ app.get("/api/organizer/data", async (req, res) => {
         count: Number(row.getCell(2).value || 0)
       });
     });
-    res.json({ registrations, summary });
+    const submissions = await getAllSubmissions();
+    res.json({ registrations, summary, submissions });
   } catch {
-    res.json({ registrations: [], summary: [] });
+    res.json({ registrations: [], summary: [], submissions: [] });
   }
 });
 app.get("/api/organizer/workbook", async (req, res) => {
