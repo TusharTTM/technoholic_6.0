@@ -231,6 +231,10 @@ app.get('/api/organizer/workbook', async (req, res) => {
   }
 });
 
-app.listen(config.port, '0.0.0.0', () => {
-  console.log(`Technoholic 6.0 API server listening on http://0.0.0.0:${config.port}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(config.port, '0.0.0.0', () => {
+    console.log(`Technoholic 6.0 API server listening on http://0.0.0.0:${config.port}`);
+  });
+}
+
+export default app;
