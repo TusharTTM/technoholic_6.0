@@ -170,7 +170,12 @@ app.post(
   }
 );
 
-app.get('/api/organizer/workbook', async (_req, res) => {
+app.get('/api/organizer/workbook', async (req, res) => {
+  const key = req.query.key || req.headers['x-organizer-key'];
+  if (key !== config.organizerKey) {
+    res.status(403).json({ error: 'Unauthorized. Valid organizer key required.' });
+    return;
+  }
   try {
     res.download(config.excelPath, 'technoholic_registrations.xlsx');
   } catch {

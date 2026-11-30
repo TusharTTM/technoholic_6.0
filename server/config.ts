@@ -6,6 +6,7 @@ dotenv.config();
 export const config = {
   port: Number(process.env.PORT) || 3001,
   jwtSecret: process.env.JWT_SECRET || 'technoholic-6-0-dev-secret-key',
+  organizerKey: process.env.ORGANIZER_KEY || 'technoholic-admin-2026',
   maxTeamSize: Math.max(2, Number(process.env.MAX_TEAM_SIZE) || 4),
   dataDir: path.resolve(process.cwd(), 'data'),
   excelPath: path.resolve(process.cwd(), 'data', 'technoholic_registrations.xlsx'),
