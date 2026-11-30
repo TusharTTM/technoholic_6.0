@@ -18,6 +18,7 @@ import {
   getRegistrationByUserId,
   saveRegistrationToExcel,
 } from './excelService.ts';
+import ExcelJS from 'exceljs';
 
 const app = express();
 
@@ -169,6 +170,53 @@ app.post(
     }
   }
 );
+
+app.get('/api/organizer/data', async (req, res) => {
+  const key = req.query.key || req.headers['x-organizer-key'];
+  if (key !== config.organizerKey) {
+    res.status(403).json({ error: 'Invalid organizer key.' });
+    return;
+  }
+  try {
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(config.excelPath);
+    const regSheet = workbook.getWorksheet('Registrations');
+    const summarySheet = workbook.getWorksheet('Competition Summary');
+
+    const registrations: Record<string, string>[] = [];
+    regSheet?.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      registrations.push({
+        registrationId: String(row.getCell(1).value || ''),
+        registrationDateTime: String(row.getCell(2).value || ''),
+        userId: String(row.getCell(3).value || ''),
+        fullName: String(row.getCell(4).value || ''),
+        email: String(row.getCell(5).value || ''),
+        contactNumber: String(row.getCell(6).value || ''),
+        collegeName: String(row.getCell(7).value || ''),
+        selectedCompetitions: String(row.getCell(8).value || ''),
+        participationType: String(row.getCell(9).value || ''),
+        projectExpoSlotId: String(row.getCell(10).value || ''),
+        teamName: String(row.getCell(11).value || ''),
+        teamLeader: String(row.getCell(12).value || ''),
+        registrationStatus: String(row.getCell(13).value || ''),
+      });
+    });
+
+    const summary: { metric: string; count: number }[] = [];
+    summarySheet?.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      summary.push({
+        metric: String(row.getCell(1).value || ''),
+        count: Number(row.getCell(2).value || 0),
+      });
+    });
+
+    res.json({ registrations, summary });
+  } catch {
+    res.json({ registrations: [], summary: [] });
+  }
+});
 
 app.get('/api/organizer/workbook', async (req, res) => {
   const key = req.query.key || req.headers['x-organizer-key'];

@@ -1,0 +1,174 @@
+import React, { useState } from 'react';
+import { Lock, FileSpreadsheet, AlertCircle, RefreshCw } from 'lucide-react';
+
+interface RegRow {
+  registrationId: string;
+  registrationDateTime: string;
+  fullName: string;
+  email: string;
+  contactNumber: string;
+  collegeName: string;
+  selectedCompetitions: string;
+  participationType: string;
+  projectExpoSlotId: string;
+  teamName: string;
+}
+
+export const OrganizerView: React.FC = () => {
+  const [key, setKey] = useState('');
+  const [unlocked, setUnlocked] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [registrations, setRegistrations] = useState<RegRow[]>([]);
+  const [summary, setSummary] = useState<{ metric: string; count: number }[]>([]);
+
+  const fetchData = async (orgKey: string) => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/organizer/data?key=${encodeURIComponent(orgKey)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Invalid organizer key.');
+        setUnlocked(false);
+        return;
+      }
+      setRegistrations(data.registrations || []);
+      setSummary(data.summary || []);
+      setUnlocked(true);
+    } catch {
+      setError('Failed to load organizer data.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="mx-auto max-w-md w-full rounded-2xl border border-slate-800 bg-[#0D111C]/90 p-8 shadow-2xl">
+        <div className="flex items-center gap-3 mb-5">
+          <div className="h-10 w-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+            <Lock className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-white">Organizer Dashboard</h2>
+            <p className="text-xs text-slate-400">Enter organizer key to view Excel data</p>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            fetchData(key);
+          }}
+          className="space-y-4"
+        >
+          <input
+            type="password"
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            placeholder="Organizer Key"
+            className="w-full rounded-xl bg-slate-900/70 border border-slate-800 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/60"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 py-2.5 text-sm font-semibold text-white hover:from-cyan-400 hover:to-violet-500 transition-all"
+          >
+            {loading ? 'Verifying...' : 'Unlock Dashboard'}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Organizer Dashboard</h1>
+          <p className="text-xs text-slate-400">Live data from centralized Excel workbook</p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => fetchData(key)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Refresh
+          </button>
+          <a
+            href={`/api/organizer/workbook?key=${encodeURIComponent(key)}`}
+            download="technoholic_registrations.xlsx"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            Download .xlsx
+          </a>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {summary.map((s) => (
+          <div
+            key={s.metric}
+            className="rounded-xl border border-slate-800 bg-[#0D111C]/90 p-4"
+          >
+            <div className="text-[11px] text-slate-400">{s.metric}</div>
+            <div className="text-2xl font-bold font-mono text-cyan-400 mt-1">{s.count}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-2xl border border-slate-800 bg-[#0D111C]/90 overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-slate-800 text-slate-400 bg-slate-900/60">
+            <tr>
+              <th className="p-3.5">Reg ID</th>
+              <th className="p-3.5">Name</th>
+              <th className="p-3.5">Email</th>
+              <th className="p-3.5">Phone</th>
+              <th className="p-3.5">College</th>
+              <th className="p-3.5">Competitions</th>
+              <th className="p-3.5">Slot ID</th>
+              <th className="p-3.5">Team</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800/70 text-slate-200">
+            {registrations.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="p-6 text-center text-slate-500">
+                  No registrations yet.
+                </td>
+              </tr>
+            ) : (
+              registrations.map((r) => (
+                <tr key={r.registrationId} className="hover:bg-slate-900/40">
+                  <td className="p-3.5 font-mono text-slate-400">{r.registrationId}</td>
+                  <td className="p-3.5 font-medium text-white">{r.fullName}</td>
+                  <td className="p-3.5">{r.email}</td>
+                  <td className="p-3.5 font-mono">{r.contactNumber}</td>
+                  <td className="p-3.5">{r.collegeName}</td>
+                  <td className="p-3.5">{r.selectedCompetitions}</td>
+                  <td className="p-3.5 font-mono font-bold text-cyan-400">
+                    {r.projectExpoSlotId || '—'}
+                  </td>
+                  <td className="p-3.5">
+                    {r.teamName ? `${r.teamName} (${r.participationType})` : r.participationType || '—'}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

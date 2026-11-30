@@ -4,6 +4,7 @@ import { Registration, User } from './types.ts';
 import { AuthView } from './components/AuthView.tsx';
 import { RegistrationForm } from './components/RegistrationForm.tsx';
 import { ConfirmationView } from './components/ConfirmationView.tsx';
+import { OrganizerView } from './components/OrganizerView.tsx';
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -98,7 +99,9 @@ export function App() {
       </header>
 
       <main className="flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 py-10 flex flex-col items-center justify-center">
-        {loading ? (
+        {window.location.pathname === '/organizer' ? (
+          <OrganizerView />
+        ) : loading ? (
           <div className="flex flex-col items-center gap-3 text-slate-400">
             <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
             <span className="text-sm">Loading Technoholic 6.0...</span>
