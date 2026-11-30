@@ -21,31 +21,31 @@ export const ConfirmationView: React.FC<ConfirmationViewProps> = ({ registration
 
   return (
     <div className="mx-auto max-w-3xl w-full space-y-6">
-      <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 via-[#0D111C] to-[#0D111C] p-6 sm:p-8 shadow-2xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800/80">
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800">
           <div className="flex items-start gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <div className="h-12 w-12 rounded-xl bg-white text-black flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-400">
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 Saved to Centralized Excel Workbook
               </span>
-              <h2 className="text-2xl font-bold text-white mt-1">
-                Registration Confirmed!
+              <h2 className="text-2xl font-bold text-white mt-1 tracking-tight">
+                Registration Confirmed
               </h2>
-              <p className="text-sm text-slate-400 mt-0.5">
+              <p className="text-sm text-zinc-400 mt-0.5">
                 Registration ID:{' '}
-                <span className="font-mono text-slate-200">{registration.registrationId}</span>
+                <span className="font-mono text-white">{registration.registrationId}</span>
               </p>
             </div>
           </div>
 
           {hasProjectExpo && registration.projectExpoSlotId && (
-            <div className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-5 py-3 text-center sm:text-right shrink-0">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300 flex items-center justify-center sm:justify-end gap-1">
-                <Sparkles className="w-3.5 h-3.5" />
+            <div className="rounded-xl border border-white/20 bg-black px-5 py-3 text-center sm:text-right shrink-0">
+              <div className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400 flex items-center justify-center sm:justify-end gap-1">
+                <Sparkles className="w-3 h-3 text-white" />
                 Project Expo Slot ID
               </div>
               <div className="text-2xl font-mono font-bold text-white tracking-wider mt-0.5">
